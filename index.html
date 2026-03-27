@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeLint — Your AI writes code. VibeLint makes sure it works.</title>
+  <meta name="description" content="Open-source CLI + GitHub Action that catches bugs your AI coding tools introduce. Hallucinated imports, empty tests, dead references.">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: #1e1e2e;
+      --text: #e4e4ef;
+      --muted: #7a7a8c;
+      --purple: #7c5cfc;
+      --purple-light: #9b7fff;
+      --red: #ff4d6a;
+      --yellow: #ffb84d;
+      --green: #22c55e;
+      --blue: #3b82f6;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; overflow-x:hidden; }
+    a { color:var(--purple-light); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    code { font-family:'SF Mono','Fira Code',monospace; font-size:0.9em; }
+
+    /* Nav */
+    nav { display:flex; align-items:center; justify-content:space-between; max-width:1100px; margin:0 auto; padding:20px 24px; }
+    .nav-logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:18px; }
+    .nav-logo img { height:28px; }
+    .nav-links { display:flex; gap:20px; align-items:center; }
+    .nav-links a { color:var(--muted); font-size:14px; font-weight:500; }
+    .nav-links a:hover { color:var(--text); text-decoration:none; }
+
+    /* Buttons */
+    .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 20px; border-radius:8px; font-weight:600; font-size:14px; text-decoration:none !important; transition:all 0.2s; }
+    .btn-primary { background:var(--purple); color:#fff; }
+    .btn-primary:hover { background:var(--purple-light); transform:translateY(-1px); }
+    .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--text); }
+    .btn-ghost:hover { border-color:var(--purple); }
+
+    /* Hero */
+    .hero { text-align:center; padding:80px 24px 40px; position:relative; }
+    .hero::before { content:''; position:absolute; top:0; left:50%; transform:translateX(-50%); width:600px; height:400px; background:radial-gradient(ellipse, rgba(124,92,252,0.12) 0%, transparent 70%); pointer-events:none; }
+    .hero-badge { display:inline-flex; align-items:center; gap:8px; padding:6px 16px; border-radius:20px; background:rgba(124,92,252,0.1); border:1px solid rgba(124,92,252,0.2); font-size:13px; color:var(--purple-light); margin-bottom:24px; }
+    .hero h1 { font-size:clamp(36px,5vw,56px); font-weight:900; line-height:1.1; margin-bottom:20px; }
+    .hero h1 .accent { color:var(--purple-light); }
+    .hero p { font-size:18px; color:var(--muted); max-width:600px; margin:0 auto 32px; line-height:1.7; }
+    .hero-cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+
+    /* Terminal */
+    .terminal { max-width:700px; margin:48px auto 0; background:#0d0d14; border:1px solid var(--border); border-radius:12px; overflow:hidden; text-align:left; }
+    .terminal-bar { display:flex; gap:6px; padding:12px 16px; background:#111118; border-bottom:1px solid var(--border); }
+    .terminal-dot { width:10px; height:10px; border-radius:50%; }
+    .terminal-dot.r { background:#ff5f57; }
+    .terminal-dot.y { background:#febc2e; }
+    .terminal-dot.g { background:#28c840; }
+    .terminal-body { padding:20px; font-family:'SF Mono','Fira Code',monospace; font-size:13px; line-height:1.8; white-space:pre; overflow-x:auto; }
+    .t-cmd { color:var(--green); }
+    .t-dim { color:#555; }
+    .t-err { color:var(--red); }
+    .t-warn { color:var(--yellow); }
+    .t-fix { color:var(--green); }
+    .t-score { color:var(--red); font-weight:700; }
+    .t-file { color:#22d3ee; }
+    .t-bold { font-weight:700; color:var(--text); }
+
+    /* Stats */
+    .stats { display:flex; justify-content:center; gap:48px; padding:48px 24px; flex-wrap:wrap; }
+    .stat { text-align:center; }
+    .stat-num { font-size:32px; font-weight:800; color:var(--purple-light); }
+    .stat-label { font-size:13px; color:var(--muted); margin-top:4px; }
+
+    /* Section */
+    .section { max-width:1000px; margin:0 auto; padding:80px 24px; }
+    .section-header { text-align:center; margin-bottom:48px; }
+    .tag { display:inline-block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--purple-light); margin-bottom:12px; }
+    .section-header h2 { font-size:32px; font-weight:800; margin-bottom:12px; }
+    .section-header p { color:var(--muted); font-size:16px; max-width:500px; margin:0 auto; }
+
+    /* Feature cards */
+    .features { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:16px; }
+    .feature-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; transition:all 0.2s; }
+    .feature-card:hover { border-color:var(--purple); transform:translateY(-2px); }
+    .feature-icon { font-size:28px; margin-bottom:12px; }
+    .feature-card h3 { font-size:16px; font-weight:700; margin-bottom:8px; }
+    .feature-card p { font-size:14px; color:var(--muted); line-height:1.6; }
+
+    /* How it works */
+    .steps { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:24px; }
+    .step { text-align:center; }
+    .step-num { width:36px; height:36px; border-radius:50%; background:var(--purple); color:#fff; font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; }
+    .step h3 { font-size:15px; font-weight:700; margin-bottom:6px; }
+    .step p { font-size:13px; color:var(--muted); }
+
+    /* Comparison */
+    .comparison { max-width:700px; margin:0 auto; }
+    .comp-row { display:flex; border-bottom:1px solid var(--border); padding:12px 0; font-size:14px; }
+    .comp-label { flex:1; color:var(--muted); }
+    .comp-before { flex:1; text-align:center; color:var(--red); }
+    .comp-after { flex:1; text-align:center; color:var(--green); }
+    .comp-header { font-weight:700; color:var(--text); }
+    .comp-header .comp-before, .comp-header .comp-after { color:var(--text); }
+
+    /* CTA */
+    .cta { text-align:center; padding:80px 24px; }
+    .cta h2 { font-size:28px; font-weight:800; margin-bottom:16px; }
+    .cta p { color:var(--muted); margin-bottom:28px; font-size:16px; }
+
+    /* Footer */
+    footer { text-align:center; padding:40px 24px; color:var(--muted); font-size:12px; border-top:1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <img src="icon.png" alt="VibeLint">
+    <span>Vibe<span style="color:var(--purple-light)">Lint</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="https://github.com/shreyasXV/vibelint">GitHub</a>
+    <a href="https://github.com/shreyasXV/vibelint#what-it-catches">Docs</a>
+    <a href="https://github.com/shreyasXV/vibelint" class="btn btn-ghost" style="padding:6px 14px; font-size:13px;">⭐ Star</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-badge">🔍 Open Source · MIT Licensed</div>
+  <h1>Your AI writes code.<br><span class="accent">VibeLint makes sure it works.</span></h1>
+  <p>CLI + GitHub Action that catches the bugs Cursor, Copilot, and Claude Code introduce — hallucinated imports, empty tests, dead references, and more.</p>
+  <div class="hero-cta">
+    <a href="#install" class="btn btn-primary">npx vibelint scan .</a>
+    <a href="https://github.com/shreyasXV/vibelint" class="btn btn-ghost">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      View on GitHub
+    </a>
+  </div>
+
+  <!-- Terminal Demo -->
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="terminal-dot r"></div>
+      <div class="terminal-dot y"></div>
+      <div class="terminal-dot g"></div>
+    </div>
+    <div class="terminal-body"><span class="t-cmd">$ npx vibelint scan ./src</span>
+
+<span class="t-bold">🔍 VibeLint</span> <span class="t-dim">v0.3.0</span>
+<span class="t-dim">Scanning /app/src...</span>
+
+Found <span class="t-bold">7</span> issues: <span class="t-err">4 errors</span>, <span class="t-warn">3 warnings</span>
+
+  <span class="t-err">✖</span> <span class="t-bold">Package 'langchain' not found in dependencies</span>
+    <span class="t-file">app.py</span><span class="t-dim">:7</span> <span class="t-err">ERROR</span>
+    <span class="t-dim">'langchain' is not in requirements.txt. Hallucinated import.</span>
+    <span class="t-fix">💡 Run `pip install langchain` or remove this import</span>
+
+  <span class="t-warn">⚠</span> <span class="t-bold">Tautological assertion in 'test_login'</span>
+    <span class="t-file">test_auth.py</span><span class="t-dim">:14</span> <span class="t-warn">WARN</span>
+    <span class="t-dim">`assert True` — passes regardless of code behavior</span>
+    <span class="t-fix">💡 Add: assertEqual(user.login(), expected)</span>
+
+  <span class="t-warn">⚠</span> <span class="t-bold">Test 'test_payment' has no assertions</span>
+    <span class="t-file">test_billing.py</span><span class="t-dim">:31</span> <span class="t-warn">WARN</span>
+    <span class="t-dim">Runs but never checks results. Always passes.</span>
+    <span class="t-fix">💡 Add an assertion for the expected behavior</span>
+
+<span class="t-bold">Vibe Score:</span> <span class="t-score">10/100</span> <span class="t-dim">Needs Human Review</span>
+<span class="t-dim">██░░░░░░░░░░░░░░░░░░</span></div>
+  </div>
+</section>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat"><div class="stat-num">5</div><div class="stat-label">AI Bug Detectors</div></div>
+  <div class="stat"><div class="stat-num">5</div><div class="stat-label">Languages</div></div>
+  <div class="stat"><div class="stat-num">1</div><div class="stat-label">Command to Run</div></div>
+  <div class="stat"><div class="stat-num">0</div><div class="stat-label">Config Required</div></div>
+</div>
+
+<!-- What It Catches -->
+<section class="section">
+  <div class="section-header">
+    <div class="tag">What It Catches</div>
+    <h2>The bugs AI coding tools leave behind</h2>
+    <p>LLMs generate code that looks correct but breaks in production. VibeLint catches these patterns.</p>
+  </div>
+  <div class="features">
+    <div class="feature-card">
+      <div class="feature-icon">👻</div>
+      <h3>Hallucinated Imports</h3>
+      <p>LLMs invent package names that don't exist. VibeLint checks every import against your actual dependency files — Python, JS/TS, Go, Rust.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🧪</div>
+      <h3>Empty & Fake Tests</h3>
+      <p>AI writes tests that look good but test nothing. <code>assert True</code>, <code>assert 1 == 1</code>, tests with zero assertions. VibeLint flags them all.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🗑️</div>
+      <h3>Dead References</h3>
+      <p>AI removes a function but leaves code that calls it. VibeLint detects when deleted symbols are still referenced elsewhere.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔍</div>
+      <h3>Suspicious Patterns</h3>
+      <p>Hardcoded secrets, TODO/FIXME/HACK comments, console.log in production code, unreachable code after returns.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🧠</div>
+      <h3>AI Critic Gate</h3>
+      <p>Optional deep analysis powered by GPT-4/Claude. Catches semantic bugs that pattern matching can't — logic errors, race conditions, security issues.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Vibe Score</h3>
+      <p>Every scan produces a 0-100 score. Set a threshold (<code>--fail-below 70</code>) to block bad PRs in CI. No more rubber-stamp reviews.</p>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="section">
+  <div class="section-header">
+    <div class="tag">How It Works</div>
+    <h2>10 seconds to your first scan</h2>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Run one command</h3>
+      <p><code>npx vibelint scan .</code><br>No install needed.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>See the issues</h3>
+      <p>Hallucinated imports, empty tests, dead code — with file, line, and fix suggestions.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Get your Vibe Score</h3>
+      <p>0-100 score. Green = ship it. Red = your AI needs supervision.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h3>Add to CI</h3>
+      <p>One-line GitHub Action. Block PRs below your threshold. Done.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Before/After -->
+<section class="section">
+  <div class="section-header">
+    <div class="tag">Before & After</div>
+    <h2>What changes when you add VibeLint</h2>
+  </div>
+  <div class="comparison">
+    <div class="comp-row comp-header">
+      <div class="comp-label"></div>
+      <div class="comp-before">Without VibeLint</div>
+      <div class="comp-after">With VibeLint</div>
+    </div>
+    <div class="comp-row">
+      <div class="comp-label">Hallucinated imports</div>
+      <div class="comp-before">Ship to prod, crash</div>
+      <div class="comp-after">Caught in CI</div>
+    </div>
+    <div class="comp-row">
+      <div class="comp-label">Empty tests</div>
+      <div class="comp-before">100% coverage, 0% value</div>
+      <div class="comp-after">Flagged instantly</div>
+    </div>
+    <div class="comp-row">
+      <div class="comp-label">Dead references</div>
+      <div class="comp-before">ReferenceError in prod</div>
+      <div class="comp-after">Caught pre-merge</div>
+    </div>
+    <div class="comp-row">
+      <div class="comp-label">Code review time</div>
+      <div class="comp-before">30 min/PR (manual)</div>
+      <div class="comp-after">2 min (automated)</div>
+    </div>
+    <div class="comp-row">
+      <div class="comp-label">Trust in AI code</div>
+      <div class="comp-before">"Did Cursor break something?"</div>
+      <div class="comp-after">Vibe Score: 92 ✅</div>
+    </div>
+  </div>
+</section>
+
+<!-- Install -->
+<section class="section" id="install">
+  <div class="section-header">
+    <div class="tag">Install</div>
+    <h2>Start in 10 seconds</h2>
+  </div>
+  <div style="max-width:600px; margin:0 auto;">
+    <div class="terminal" style="margin:0 0 16px;">
+      <div class="terminal-bar"><div class="terminal-dot r"></div><div class="terminal-dot y"></div><div class="terminal-dot g"></div></div>
+      <div class="terminal-body"><span class="t-dim"># No install needed</span>
+<span class="t-cmd">$ npx vibelint scan .</span>
+
+<span class="t-dim"># Or install globally</span>
+<span class="t-cmd">$ npm install -g vibelint</span>
+<span class="t-cmd">$ vibelint scan ./src --fail-below 70</span></div>
+    </div>
+    <div class="terminal" style="margin:0;">
+      <div class="terminal-bar"><div class="terminal-dot r"></div><div class="terminal-dot y"></div><div class="terminal-dot g"></div></div>
+      <div class="terminal-body"><span class="t-dim"># GitHub Action (add to .github/workflows/vibelint.yml)</span>
+<span class="t-file">- uses: shreyasXV/vibelint@v0.3.0</span>
+  <span class="t-dim">with:</span>
+    <span class="t-dim">github-token:</span> <span class="t-cmd">${{ secrets.GITHUB_TOKEN }}</span>
+    <span class="t-dim">fail-below:</span> <span class="t-warn">70</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <h2>Stop shipping AI-generated bugs.</h2>
+  <p>One command. Zero config. Every PR.</p>
+  <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+    <a href="https://github.com/shreyasXV/vibelint" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      Star on GitHub
+    </a>
+    <a href="#install" class="btn btn-ghost">Get Started →</a>
+  </div>
+</section>
+
+<footer>
+  VibeLint · Open Source · MIT Licensed · Built by <a href="https://twitter.com/shreyyyyas">@shreyyyyas</a>
+</footer>
+
+</body>
+</html>
